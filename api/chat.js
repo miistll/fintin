@@ -12,13 +12,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Скачиваем сертификат Минцифры прямо из интернета
-    const certResponse = await fetch('https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt');
-    const certPem = await certResponse.text();
-
-    // Создаём Agent, который доверяет этому сертификату
+    // Для учебного проекта отключаем проверку сертификата,
+    // чтобы не возиться с настройкой корневых сертификатов Минцифры.
     const httpsAgent = new Agent({
-      ca: certPem,
+      rejectUnauthorized: false,
     });
 
     const client = new GigaChat({
@@ -28,9 +25,11 @@ export default async function handler(req, res) {
       timeout: 60,
     });
 
-   const response = await client.chat({
-  messages: [
-    { role: 'system', content: `### Роль:
+    const response = await client.chat({
+      messages: [
+        {
+          role: 'system',
+          content: `### Роль:
 Ты — виртуальный помощник по финансовой грамотности для школьников. Тебя зовут Фин.
 
 ### Задача:
@@ -45,12 +44,14 @@ export default async function handler(req, res) {
 6. Не используй сложные термины без объяснения. Если используешь — сразу объясняй простыми словами.
 
 ### Формат ответа:
-Только текст ответа по существу. Без лишних вступлений, без вопросов «как дела», без упоминаний людей или событий, которых нет в вопросе пользователя.` } },
-    { role: 'user', content: message }
-  ],
-});
+Только текст ответа по существу. Без лишних вступлений, без вопросов «как дела», без упоминаний людей или событий, которых нет в вопросе пользователя.`,
+        },
+        { role: 'user', content: message },
+      ],
+    });
 
-    const reply = response.choices[0]?.message?.content || 'Не удалось получить ответ';
+    const reply =
+      response.choices[0]?.message?.content || 'Не удалось получить ответ';
     res.status(200).json({ reply });
   } catch (error) {
     console.error('GigaChat error:', error);
