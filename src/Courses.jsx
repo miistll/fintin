@@ -15,6 +15,37 @@ export default function Courses({ onNavigate, readArticles = [], onArticleRead, 
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [showSuccess, setShowSuccess] = useState(false);
 
+
+// Внутри компонента Courses добавь состояния:
+const [aiMessages, setAiMessages] = useState([]);
+const [aiInput, setAiInput] = useState("");
+const [aiLoading, setAiLoading] = useState(false);
+
+// Функция отправки:
+async function sendAiMessage() {
+  if (!aiInput.trim() || aiLoading) return;
+  const userText = aiInput;
+  setAiInput("");
+  setAiMessages((prev) => [...prev, { role: "user", text: userText }]);
+  setAiLoading(true);
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: userText }),
+    });
+    const data = await res.json();
+    setAiMessages((prev) => [
+      ...prev,
+      { role: "ai", text: data.reply || data.error || "Не удалось получить ответ" },
+    ]);
+  } catch {
+    setAiMessages((prev) => [...prev, { role: "ai", text: "Ошибка соединения" }]);
+  }
+  setAiLoading(false);
+}
+
   useEffect(() => {
     async function loadArticles() {
       const { data, error } = await supabase.from('articles').select('*').order('lesson_number', { ascending: true });
@@ -174,7 +205,33 @@ export default function Courses({ onNavigate, readArticles = [], onArticleRead, 
   </section>
 )}
 
-      {tab === 'ai' && <h3 className="coming-soon">ИИ-агент скоро появится</h3>}
+{tab === 'ai' && (
+  <div className="ai-chat">
+    <div className="ai-messages">
+      {aiMessages.length === 0 && (
+        <p className="ai-empty">Привет! Спроси меня о финансах — я помогу разобраться.</p>
+      )}
+      {aiMessages.map((msg, i) => (
+        <div key={i} className={`ai-msg ${msg.role}`}>
+          {msg.text}
+        </div>
+      ))}
+      {aiLoading && <div className="ai-msg ai">Фин думает…</div>}
+    </div>
+    <div className="ai-input-row">
+      <input
+        className="ai-input"
+        value={aiInput}
+        onChange={(e) => setAiInput(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && sendAiMessage()}
+        placeholder="Напиши вопрос…"
+      />
+      <button className="ai-send" onClick={sendAiMessage} disabled={aiLoading}>
+        →
+      </button>
+    </div>
+  </div>
+)}
 
       {tab === 'path' && (
   <section className="path-forest">
