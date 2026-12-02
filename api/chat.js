@@ -28,9 +28,12 @@ export default async function handler(req, res) {
       timeout: 60,
     });
 
-    const response = await client.chat({
-      messages: [{ role: 'user', content: message }],
-    });
+   const response = await client.chat({
+  messages: [
+    { role: 'system', content: 'Ты — Фин, дружелюбный помощник по финансовой грамотности. Объясняй сложные финансовые термины простыми словами, приводи примеры из жизни подростков (карманные деньги, подработка, копилка). Будь позитивным и поддерживающим. Если вопрос не про финансы, вежливо верни разговор к теме.' },
+    { role: 'user', content: message }
+  ],
+});
 
     const reply = response.choices[0]?.message?.content || 'Не удалось получить ответ';
     res.status(200).json({ reply });
