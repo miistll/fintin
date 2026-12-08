@@ -65,7 +65,7 @@ export default function Quiz({ quiz, onBack, onComplete }) {
   }
 
   function handleNext() {
-    const total = correctCount + (isAnswerCorrect() ? 1 : 0);
+    const total = correctCount;
     if (current + 1 < quiz.length) {
       setCurrent((c) => c + 1);
       resetState();
@@ -96,13 +96,7 @@ export default function Quiz({ quiz, onBack, onComplete }) {
             Правильных ответов: <strong>{finalCorrect} из {quiz.length}</strong>
           </p>
 
-          <div className="result-stars">
-            {Array.from({ length: quiz.length }).map((_, i) => (
-              <span key={i} className={i < finalCorrect ? "star filled" : "star"}>
-                ★
-              </span>
-            ))}
-          </div>
+
 
           {!allCorrect && (
             <button className="quiz-action" onClick={restart}>
