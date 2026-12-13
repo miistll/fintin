@@ -16,11 +16,6 @@ function getDateKey(date) {
   return `${year}-${month}-${day}`;
 }
 
-function belongsToDate(item, dateKey, dateLabel) {
-  if (item.dateKey) return item.dateKey === dateKey;
-  return item.date === dateLabel;
-}
-
 export default function App() {
   const today = new Date();
 
@@ -29,7 +24,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(today.toDateString());
 
-  // ===== НОВОЕ: период =====
+  // ===== ПЕРИОД =====
   const [period, setPeriod] = useState("day"); // "day" | "week" | "month"
   const [periodOffset, setPeriodOffset] = useState(0); // 0 = текущий, -1 = прошлый
 
@@ -107,19 +102,19 @@ export default function App() {
     return () => clearTimeout(timeoutId);
   }, [session?.user?.id, loadedUserId, savedAmount, goal, goalName, savingsHistory, incomeHistory, expenseHistory, displayName, readArticles, passedTests, achievements, hasSeenIntro]);
 
-  // ===== НОВОЕ: границы периода =====
+  // ===== ГРАНИЦЫ ПЕРИОДА =====
   const periodStart = useMemo(() => {
-    const d = new Date(today);
     if (period === "day") {
-      d.setDate(d.getDate() + periodOffset);
+      const d = new Date(selectedDate);
       return new Date(d.getFullYear(), d.getMonth(), d.getDate());
     }
+    const d = new Date(today);
     if (period === "week") {
       d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + periodOffset * 7);
       return new Date(d.getFullYear(), d.getMonth(), d.getDate());
     }
     return new Date(d.getFullYear(), d.getMonth() + periodOffset, 1);
-  }, [period, periodOffset]);
+  }, [period, periodOffset, selectedDate]);
 
   const periodEnd = useMemo(() => {
     const d = new Date(periodStart);
@@ -155,23 +150,30 @@ export default function App() {
   const remaining = Math.max(goal - savedAmount, 0);
   const progress = goal > 0 ? Math.min(100, (savedAmount / goal) * 100) : 0;
 
+  // ===== ДОБАВЛЕНИЕ ОПЕРАЦИИ (на выбранную дату) =====
   function addOperation(type) {
     const input = prompt(`Введите сумму ${type === "income" ? "дохода" : "расхода"}:`);
     if (input === null || input.trim() === "") return;
     const amount = Number(input.replace(",", "."));
     if (!Number.isFinite(amount) || amount <= 0) { alert("Введите корректную сумму."); return; }
 
-    const now = new Date();
+    // Если период "день" — пишем на выбранную дату, иначе на сегодня
+    const baseDate = period === "day" ? new Date(selectedDate) : new Date();
+
     const op = {
-      id: `${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       amount,
-      date: now.toLocaleDateString("ru-RU"),
-      dateKey: getDateKey(now),
-      time: now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
+      date: baseDate.toLocaleDateString("ru-RU"),
+      dateKey: getDateKey(baseDate),
+      time: new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
     };
     if (type === "income") setIncomeHistory((p) => [op, ...p]);
     else setExpenseHistory((p) => [op, ...p]);
-    setSelectedDate(now.toDateString());
+
+    // Не сбрасываем выбранную дату, если добавляем на прошлый день
+    if (period !== "day") {
+      setSelectedDate(new Date().toDateString());
+    }
   }
 
   function deleteOperation(type, id) {
@@ -179,8 +181,14 @@ export default function App() {
     else setExpenseHistory((p) => p.filter((i) => i.id !== id));
   }
 
-  const monday = new Date(today);
-  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  // ===== ДНИ НЕДЕЛИ (вокруг выбранной даты) =====
+  const monday = useMemo(() => {
+    const base = period === "day" ? new Date(selectedDate) : new Date(today);
+    const d = new Date(base);
+    d.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+    return d;
+  }, [selectedDate, period]);
+
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(monday);
     date.setDate(monday.getDate() + i);
@@ -230,7 +238,7 @@ export default function App() {
             <div className="greeting"><h2>Привет!</h2><p>Управляй деньгами с умом</p></div>
           </header>
 
-          {/* ===== НОВОЕ: переключатель периода ===== */}
+          {/* ===== ПЕРЕКЛЮЧАТЕЛЬ ПЕРИОДА ===== */}
           <section className="period-controls">
             <div className="period-tabs">
               <button
@@ -254,7 +262,20 @@ export default function App() {
             </div>
 
             <div className="period-nav">
-              <button className="period-arrow" onClick={() => setPeriodOffset((o) => o - 1)}>←</button>
+              <button
+                className="period-arrow"
+                onClick={() => {
+                  if (period === "day") {
+                    const d = new Date(selectedDate);
+                    d.setDate(d.getDate() - 1);
+                    setSelectedDate(d.toDateString());
+                  } else {
+                    setPeriodOffset((o) => o - 1);
+                  }
+                }}
+              >
+                ←
+              </button>
               <span className="period-label">
                 {period === "day" &&
                   periodStart.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}
@@ -265,8 +286,16 @@ export default function App() {
               </span>
               <button
                 className="period-arrow"
-                onClick={() => setPeriodOffset((o) => Math.min(0, o + 1))}
-                disabled={periodOffset >= 0}
+                onClick={() => {
+                  if (period === "day") {
+                    const d = new Date(selectedDate);
+                    d.setDate(d.getDate() + 1);
+                    setSelectedDate(d.toDateString());
+                  } else {
+                    setPeriodOffset((o) => Math.min(0, o + 1));
+                  }
+                }}
+                disabled={period !== "day" && periodOffset >= 0}
               >
                 →
               </button>
