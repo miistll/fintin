@@ -573,16 +573,11 @@ body {
 
 /* ===== ПЕРЕКЛЮЧАТЕЛЬ ПЕРИОДА (как дни недели) ===== */
 
-.period-tabs {
+.calendar-days {
   display: flex;
-  gap: 0;
-  padding: 5px;
-  background: #d5d9d1;
-  border-radius: 14px;
-  margin-bottom: 12px;
-  overflow: hidden;
+  justify-content: space-between;
+  gap: 7px;
 }
-
 
 .period-tab {
   flex: 1;
