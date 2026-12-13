@@ -29,6 +29,10 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(today.toDateString());
 
+  // ===== НОВОЕ: период =====
+  const [period, setPeriod] = useState("day"); // "day" | "week" | "month"
+  const [periodOffset, setPeriodOffset] = useState(0); // 0 = текущий, -1 = прошлый
+
   const [savedAmount, setSavedAmount] = useState(0);
   const [goal, setGoal] = useState(0);
   const [goalName, setGoalName] = useState("Моя мечта");
@@ -103,15 +107,47 @@ export default function App() {
     return () => clearTimeout(timeoutId);
   }, [session?.user?.id, loadedUserId, savedAmount, goal, goalName, savingsHistory, incomeHistory, expenseHistory, displayName, readArticles, passedTests, achievements, hasSeenIntro]);
 
-  const selectedDateObject = new Date(selectedDate);
-  const selectedDateKey = getDateKey(selectedDateObject);
-  const selectedDateLabel = selectedDateObject.toLocaleDateString("ru-RU");
+  // ===== НОВОЕ: границы периода =====
+  const periodStart = useMemo(() => {
+    const d = new Date(today);
+    if (period === "day") {
+      d.setDate(d.getDate() + periodOffset);
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    if (period === "week") {
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + periodOffset * 7);
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    return new Date(d.getFullYear(), d.getMonth() + periodOffset, 1);
+  }, [period, periodOffset]);
 
-  const dailyIncomeHistory = useMemo(() => incomeHistory.filter((i) => belongsToDate(i, selectedDateKey, selectedDateLabel)), [incomeHistory, selectedDateKey, selectedDateLabel]);
-  const dailyExpenseHistory = useMemo(() => expenseHistory.filter((i) => belongsToDate(i, selectedDateKey, selectedDateLabel)), [expenseHistory, selectedDateKey, selectedDateLabel]);
+  const periodEnd = useMemo(() => {
+    const d = new Date(periodStart);
+    if (period === "day") d.setDate(d.getDate() + 1);
+    else if (period === "week") d.setDate(d.getDate() + 7);
+    else d.setMonth(d.getMonth() + 1);
+    return d;
+  }, [periodStart, period]);
 
-  const income = dailyIncomeHistory.reduce((s, i) => s + Number(i.amount || 0), 0);
-  const expenses = dailyExpenseHistory.reduce((s, i) => s + Number(i.amount || 0), 0);
+  function inPeriod(item) {
+    if (!item.dateKey) return false;
+    const [y, m, day] = item.dateKey.split("-").map(Number);
+    const itemDate = new Date(y, m - 1, day);
+    return itemDate >= periodStart && itemDate < periodEnd;
+  }
+
+  const periodIncomeHistory = useMemo(
+    () => incomeHistory.filter(inPeriod),
+    [incomeHistory, periodStart, periodEnd]
+  );
+  const periodExpenseHistory = useMemo(
+    () => expenseHistory.filter(inPeriod),
+    [expenseHistory, periodStart, periodEnd]
+  );
+
+  // ===== СУММЫ ЗА ПЕРИОД =====
+  const income = periodIncomeHistory.reduce((s, i) => s + Number(i.amount || 0), 0);
+  const expenses = periodExpenseHistory.reduce((s, i) => s + Number(i.amount || 0), 0);
   const balance = income - expenses;
   const totalOperations = income + expenses;
   const incomePercent = totalOperations > 0 ? (income / totalOperations) * 100 : 0;
@@ -194,14 +230,61 @@ export default function App() {
             <div className="greeting"><h2>Привет!</h2><p>Управляй деньгами с умом</p></div>
           </header>
 
-          <section className="calendar">
-            <div className="calendar-days">
-              {days.map((day) => (
-                <button key={day.date.toDateString()} className={`calendar-day ${selectedDate === day.date.toDateString() ? "active" : ""}`} onClick={() => setSelectedDate(day.date.toDateString())}>
-                  <span>{day.name}</span><strong>{day.number}</strong>
-                </button>
-              ))}
+          {/* ===== НОВОЕ: переключатель периода ===== */}
+          <section className="period-controls">
+            <div className="period-tabs">
+              <button
+                className={period === "day" ? "period-tab active" : "period-tab"}
+                onClick={() => { setPeriod("day"); setPeriodOffset(0); }}
+              >
+                День
+              </button>
+              <button
+                className={period === "week" ? "period-tab active" : "period-tab"}
+                onClick={() => { setPeriod("week"); setPeriodOffset(0); }}
+              >
+                Неделя
+              </button>
+              <button
+                className={period === "month" ? "period-tab active" : "period-tab"}
+                onClick={() => { setPeriod("month"); setPeriodOffset(0); }}
+              >
+                Месяц
+              </button>
             </div>
+
+            <div className="period-nav">
+              <button className="period-arrow" onClick={() => setPeriodOffset((o) => o - 1)}>←</button>
+              <span className="period-label">
+                {period === "day" &&
+                  periodStart.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })}
+                {period === "week" &&
+                  `${periodStart.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })} — ${new Date(periodEnd - 1).toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" })}`}
+                {period === "month" &&
+                  periodStart.toLocaleDateString("ru-RU", { month: "long", year: "numeric" })}
+              </span>
+              <button
+                className="period-arrow"
+                onClick={() => setPeriodOffset((o) => Math.min(0, o + 1))}
+                disabled={periodOffset >= 0}
+              >
+                →
+              </button>
+            </div>
+
+            {period === "day" && (
+              <div className="calendar-days">
+                {days.map((day) => (
+                  <button
+                    key={day.date.toDateString()}
+                    className={`calendar-day ${selectedDate === day.date.toDateString() ? "active" : ""}`}
+                    onClick={() => setSelectedDate(day.date.toDateString())}
+                  >
+                    <span>{day.name}</span><strong>{day.number}</strong>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
 
           <section className="finance-card">
