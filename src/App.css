@@ -575,7 +575,8 @@ body {
 
 .period-tabs {
   display: flex;
-  gap: 4px;
+  gap: 7px;
+  padding: 5px 0;
   margin-bottom: 12px;
 }
 
