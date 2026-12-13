@@ -571,40 +571,33 @@ body {
   background: #142722;
 }
 
+/* ===== ПЕРЕКЛЮЧАТЕЛЬ ПЕРИОДА (как дни недели) ===== */
+
 .period-tabs {
   display: flex;
-  gap: 6px;
-  background: #0f1f1a;
-  padding: 5px;
-  border-radius: 14px;
+  gap: 7px;
+  padding: 5px 0;
   margin-bottom: 12px;
 }
 
 .period-tab {
   flex: 1;
-  padding: 10px 8px;
+  height: 43px;
   border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: #91a69c;
+  border-radius: 12px;
+  background: #d5d9d1;
+  color: #26352e;
+  font-family: Arial, sans-serif;
   font-size: 13px;
   font-weight: 700;
-  font-family: Arial, sans-serif;
   cursor: pointer;
   transition: background 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
-.period-tab:hover:not(.active) {
-  background: #1a2f28;
-  color: #c8d6d0;
-}
-
-/* активная вкладка — БЕЛАЯ со свечением */
 .period-tab.active {
-  background: #ffffff;
-  color: #10221c;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35),
-              0 0 24px rgba(255, 255, 255, 0.2);
+  background: #54e5ad;
+  color: white;
+  box-shadow: 0 0 10px #54e5ad55;
 }
 
 /* ===== СТРЕЛКИ И ПОДПИСЬ ПЕРИОДА ===== */
