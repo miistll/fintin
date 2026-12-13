@@ -560,29 +560,93 @@ body {
   opacity: 0.85;
 }
 
-/* ===== Переключатель периода ===== */
-.period-controls { margin: 15px 17px; }
+/* ===== ПЕРЕКЛЮЧАТЕЛЬ ПЕРИОДА ===== */
+
+.period-controls {
+  width: 100%;
+  margin-top: 12px;
+  padding: 13px 10px;
+  border: 2px solid #65eac0;
+  border-radius: 19px;
+  background: #142722;
+}
+
 .period-tabs {
-  display: flex; gap: 6px; background: #24322e; padding: 5px;
-  border-radius: 14px; margin-bottom: 12px;
+  display: flex;
+  gap: 6px;
+  background: #0f1f1a;
+  padding: 5px;
+  border-radius: 14px;
+  margin-bottom: 12px;
 }
+
 .period-tab {
-  flex: 1; padding: 9px 8px; background: none; border: none;
-  border-radius: 10px; color: #9fb3ac; font-size: 13px; font-weight: 600;
-  cursor: pointer; transition: background 0.2s, color 0.2s;
+  flex: 1;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #91a69c;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: Arial, sans-serif;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
 }
-.period-tab.active { background: #55e5b1; color: #10221c; }
+
+.period-tab:hover:not(.active) {
+  background: #1a2f28;
+  color: #c8d6d0;
+}
+
+/* активная вкладка — БЕЛАЯ со свечением */
+.period-tab.active {
+  background: #ffffff;
+  color: #10221c;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35),
+              0 0 24px rgba(85, 229, 177, 0.25);
+}
+
+/* ===== СТРЕЛКИ И ПОДПИСЬ ПЕРИОДА ===== */
+
 .period-nav {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 10px; margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
 }
+
 .period-arrow {
-  width: 36px; height: 36px; border-radius: 12px; border: 1px solid #2e403a;
-  background: #24322e; color: #55e5b1; font-size: 16px; font-weight: 900;
-  cursor: pointer; transition: background 0.2s;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid #36564a;
+  background: #0f1f1a;
+  color: #55e5b1;
+  font-size: 16px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
 }
-.period-arrow:hover:not(:disabled) { background: #2e403a; }
-.period-arrow:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.period-arrow:hover:not(:disabled) {
+  background: #1a2f28;
+}
+
+.period-arrow:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.period-arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .period-label {
-  flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: #e3ece8;
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e3ece8;
 }
